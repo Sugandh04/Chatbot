@@ -51,6 +51,7 @@
   let isDark = true;
   let elements = {};
   let audioCtx = null;
+  let selectedLanguage = 'hindi'; // 'hindi' | 'english' | 'both'
 
   /* ─────────────────────── CSS INJECTION ──────────────────────────── */
   function injectStyles() {
@@ -62,27 +63,25 @@
       #cbw-root *, #cbw-root *::before, #cbw-root *::after {
         box-sizing: border-box;
         margin: 0;
-        padding: 0;
+        padding: 0.5;
       }
       #cbw-root {
         --cbw-primary: ${p};
         --cbw-primary-rgb: ${hexToRgb(p)};
         --cbw-font: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
-        
-        /* Dark theme (default) */
-        --cbw-bg: #0f0f1a;
-        --cbw-bg2: #1a1a2e;
-        --cbw-bg3: #16213e;
-        --cbw-text: #e8e8f0;
-        --cbw-text-muted: #8888a0;
-        --cbw-border: rgba(255,255,255,0.08);
-        --cbw-glass-bg: rgba(15,15,26,0.85);
-        --cbw-glass-border: rgba(255,255,255,0.1);
-        --cbw-msg-bot-bg: rgba(255,255,255,0.05);
-        --cbw-msg-user-bg: var(--cbw-primary);
-        --cbw-input-bg: rgba(255,255,255,0.06);
-        --cbw-shadow: 0 20px 60px rgba(0,0,0,0.5);
-        --cbw-code-bg: rgba(0,0,0,0.4);
+
+        /* Light theme (default — natural, human look) */
+        --cbw-bg: #f5f5f5;
+        --cbw-panel-bg: #ffffff;
+        --cbw-text: #1c1c1e;
+        --cbw-text-muted: #8e8e93;
+        --cbw-border: #e5e5ea;
+        --cbw-msg-bot-bg: #e9e9eb;
+        --cbw-msg-bot-text: #1c1c1e;
+        --cbw-input-bg: #f5f5f5;
+        --cbw-shadow: 0 8px 30px rgba(0,0,0,0.12), 0 2px 8px rgba(0,0,0,0.08);
+        --cbw-code-bg: #ededf0;
+        --cbw-header-bg: var(--cbw-primary);
 
         font-family: var(--cbw-font);
         font-size: 14px;
@@ -93,407 +92,494 @@
         right: 0;
         pointer-events: none;
       }
-      #cbw-root.cbw-light {
-        --cbw-bg: #ffffff;
-        --cbw-bg2: #f4f4f8;
-        --cbw-bg3: #eaeaef;
-        --cbw-text: #1a1a2e;
-        --cbw-text-muted: #6b6b80;
-        --cbw-border: rgba(0,0,0,0.08);
-        --cbw-glass-bg: rgba(255,255,255,0.9);
-        --cbw-glass-border: rgba(0,0,0,0.08);
-        --cbw-msg-bot-bg: rgba(0,0,0,0.04);
-        --cbw-msg-user-bg: var(--cbw-primary);
-        --cbw-input-bg: rgba(0,0,0,0.04);
-        --cbw-shadow: 0 20px 60px rgba(0,0,0,0.15);
-        --cbw-code-bg: rgba(0,0,0,0.06);
+      /* Dark theme (toggled manually) */
+      #cbw-root.cbw-dark {
+        --cbw-bg: #1c1c1e;
+        --cbw-panel-bg: #2c2c2e;
+        --cbw-text: #f2f2f7;
+        --cbw-text-muted: #98989f;
+        --cbw-border: #3a3a3c;
+        --cbw-msg-bot-bg: #3a3a3c;
+        --cbw-msg-bot-text: #f2f2f7;
+        --cbw-input-bg: #1c1c1e;
+        --cbw-shadow: 0 8px 30px rgba(0,0,0,0.4);
+        --cbw-code-bg: #1c1c1e;
       }
 
-      /* ── Bubble ── */
+      /* ── Launcher Bubble ── */
       #cbw-bubble {
         position: fixed;
-        bottom: 24px;
-        right: 24px;
-        width: 60px;
-        height: 60px;
+        bottom: 20px;
+        right: 20px;
+        width: 56px;
+        height: 56px;
         border-radius: 50%;
-        background: linear-gradient(135deg, var(--cbw-primary), color-mix(in srgb, var(--cbw-primary) 70%, #ff6b9d));
+        background: var(--cbw-primary);
         border: none;
         cursor: pointer;
         display: flex;
         align-items: center;
         justify-content: center;
-        box-shadow: 0 4px 24px rgba(var(--cbw-primary-rgb), 0.4);
-        transition: transform 0.3s cubic-bezier(0.34, 1.56, 0.64, 1), box-shadow 0.3s ease;
+        box-shadow: 0 4px 12px rgba(0,0,0,0.2);
+        transition: transform 0.15s ease, box-shadow 0.15s ease;
         pointer-events: auto;
-        animation: cbw-pulse 3s ease-in-out infinite;
         z-index: 2147483647;
       }
       #cbw-bubble:hover {
-        transform: scale(1.1);
-        box-shadow: 0 6px 32px rgba(var(--cbw-primary-rgb), 0.6);
+        transform: scale(1.06);
+        box-shadow: 0 6px 18px rgba(0,0,0,0.25);
       }
-      #cbw-bubble:active { transform: scale(0.95); }
-      #cbw-bubble svg { width: 28px; height: 28px; fill: #fff; transition: transform 0.3s ease; }
+      #cbw-bubble:active { transform: scale(0.96); }
+      #cbw-bubble svg { width: 26px; height: 26px; fill: #fff; }
       #cbw-bubble.cbw-open svg.cbw-icon-chat { display: none; }
       #cbw-bubble.cbw-open svg.cbw-icon-close { display: block; }
       #cbw-bubble:not(.cbw-open) svg.cbw-icon-chat { display: block; }
       #cbw-bubble:not(.cbw-open) svg.cbw-icon-close { display: none; }
-      
+
       /* Unread badge */
       #cbw-badge {
         position: absolute;
-        top: -2px;
-        right: -2px;
+        top: -3px;
+        right: -3px;
         width: 18px;
         height: 18px;
-        background: #ff4757;
+        background: #ff3b30;
         border-radius: 50%;
-        font-size: 11px;
+        font-size: 10px;
         font-weight: 700;
         color: #fff;
         display: none;
         align-items: center;
         justify-content: center;
-        border: 2px solid var(--cbw-bg);
+        border: 2px solid #fff;
       }
 
-      @keyframes cbw-pulse {
-        0%, 100% { box-shadow: 0 4px 24px rgba(var(--cbw-primary-rgb), 0.4); }
-        50% { box-shadow: 0 4px 36px rgba(var(--cbw-primary-rgb), 0.25), 0 0 0 8px rgba(var(--cbw-primary-rgb), 0.08); }
-      }
-
-      /* ── Panel ── */
+      /* ── Chat Panel ── */
       #cbw-panel {
         position: fixed;
-        bottom: 100px;
-        right: 24px;
-        width: 400px;
-        max-width: calc(100vw - 32px);
-        height: 560px;
-        max-height: calc(100vh - 140px);
-        background: var(--cbw-glass-bg);
-        backdrop-filter: blur(24px) saturate(1.4);
-        -webkit-backdrop-filter: blur(24px) saturate(1.4);
-        border: 1px solid var(--cbw-glass-border);
-        border-radius: 20px;
+        bottom: 88px;
+        right: 20px;
+        width: 360px;
+        max-width: calc(100vw - 24px);
+        height: 540px;
+        max-height: calc(100vh - 110px);
+        background: var(--cbw-panel-bg);
+        border: 1px solid var(--cbw-border);
+        border-radius: 16px;
         box-shadow: var(--cbw-shadow);
         display: flex;
         flex-direction: column;
         overflow: hidden;
         pointer-events: auto;
-        transform: translateY(20px) scale(0.95);
+        transform: translateY(12px);
         opacity: 0;
         visibility: hidden;
-        transition: transform 0.4s cubic-bezier(0.34, 1.56, 0.64, 1),
-                    opacity 0.3s ease,
-                    visibility 0.3s ease;
+        transition: transform 0.2s ease, opacity 0.2s ease, visibility 0.2s ease;
       }
       #cbw-panel.cbw-visible {
-        transform: translateY(0) scale(1);
+        transform: translateY(0);
         opacity: 1;
         visibility: visible;
       }
 
       /* ── Header ── */
       #cbw-header {
-        background: linear-gradient(135deg, var(--cbw-primary), color-mix(in srgb, var(--cbw-primary) 65%, #1a1a2e));
-        padding: 18px 20px;
+        background: var(--cbw-primary);
+        padding: 14px 16px;
         display: flex;
         align-items: center;
-        gap: 12px;
+        gap: 10px;
         flex-shrink: 0;
       }
       #cbw-avatar {
-        width: 40px;
-        height: 40px;
-        border-radius: 12px;
-        background: rgba(255,255,255,0.2);
+        width: 38px;
+        height: 38px;
+        border-radius: 50%;
+        background: rgba(255,255,255,0.22);
         display: flex;
         align-items: center;
         justify-content: center;
-        font-size: 18px;
         flex-shrink: 0;
       }
-      #cbw-avatar svg { width: 22px; height: 22px; fill: #fff; }
-      #cbw-header-info { flex: 1; }
+      #cbw-avatar svg { width: 20px; height: 20px; fill: #fff; }
+      #cbw-header-info { flex: 1; min-width: 0; }
       #cbw-header-name {
-        font-size: 15px;
+        font-size: 14px;
         font-weight: 600;
         color: #fff;
+        white-space: nowrap;
+        overflow: hidden;
+        text-overflow: ellipsis;
       }
       #cbw-header-status {
-        font-size: 12px;
-        color: rgba(255,255,255,0.7);
+        font-size: 11.5px;
+        color: rgba(255,255,255,0.8);
         display: flex;
         align-items: center;
-        gap: 5px;
+        gap: 4px;
+        margin-top: 1px;
       }
       #cbw-header-status::before {
         content: '';
-        width: 7px;
-        height: 7px;
-        background: #00d4aa;
+        width: 6px;
+        height: 6px;
+        background: #4cd964;
         border-radius: 50%;
         display: inline-block;
-        animation: cbw-statusPulse 2s ease-in-out infinite;
-      }
-      @keyframes cbw-statusPulse {
-        0%, 100% { opacity: 1; }
-        50% { opacity: 0.5; }
+        flex-shrink: 0;
       }
       .cbw-header-btn {
-        width: 32px;
-        height: 32px;
+        width: 30px;
+        height: 30px;
         border: none;
-        border-radius: 8px;
-        background: rgba(255,255,255,0.15);
+        border-radius: 50%;
+        background: rgba(255,255,255,0.18);
         cursor: pointer;
         display: flex;
         align-items: center;
         justify-content: center;
-        transition: background 0.2s;
+        transition: background 0.15s;
         flex-shrink: 0;
       }
-      .cbw-header-btn:hover { background: rgba(255,255,255,0.25); }
-      .cbw-header-btn svg { width: 16px; height: 16px; fill: #fff; }
+      .cbw-header-btn:hover { background: rgba(255,255,255,0.3); }
+      .cbw-header-btn svg { width: 15px; height: 15px; fill: #fff; }
 
-      /* ── Messages ── */
+      /* ── Messages area ── */
+      /* ── Language Selector — Segmented Control ── */
+      #cbw-lang-bar {
+        display: flex;
+        align-items: center;
+        gap: 10px;
+        padding: 8px 14px;
+        background: var(--cbw-panel-bg);
+        border-bottom: 1px solid var(--cbw-border);
+        flex-shrink: 0;
+      }
+      #cbw-lang-bar-label {
+        font-size: 11px;
+        color: var(--cbw-text-muted);
+        font-weight: 500;
+        white-space: nowrap;
+        flex-shrink: 0;
+      }
+      #cbw-lang-segment {
+        display: flex;
+        align-items: center;
+        background: var(--cbw-bg);
+        border: 1px solid var(--cbw-border);
+        border-radius: 8px;
+        padding: 2px;
+        gap: 1px;
+        flex: 1;
+      }
+      .cbw-lang-pill {
+        flex: 1;
+        padding: 5px 8px;
+        border-radius: 6px;
+        border: none;
+        background: transparent;
+        color: var(--cbw-text-muted);
+        font-size: 11.5px;
+        font-family: var(--cbw-font);
+        font-weight: 500;
+        cursor: pointer;
+        transition: background 0.18s, color 0.18s, box-shadow 0.18s;
+        white-space: nowrap;
+        text-align: center;
+        line-height: 1.3;
+      }
+      .cbw-lang-pill:hover {
+        color: var(--cbw-primary);
+        background: rgba(var(--cbw-primary-rgb), 0.07);
+      }
+      .cbw-lang-pill.cbw-lang-active {
+        background: var(--cbw-panel-bg);
+        color: var(--cbw-primary);
+        font-weight: 600;
+        box-shadow: 0 1px 4px rgba(0,0,0,0.1);
+      }
+      #cbw-root.cbw-dark .cbw-lang-pill.cbw-lang-active {
+        box-shadow: 0 1px 4px rgba(0,0,0,0.35);
+      }
+
+      /* ── Messages area ── */
       #cbw-messages {
         flex: 1;
         overflow-y: auto;
-        padding: 16px;
+        padding: 14px 12px;
         display: flex;
         flex-direction: column;
-        gap: 12px;
+        gap: 4px;
         scroll-behavior: smooth;
         background: var(--cbw-bg);
       }
-      #cbw-messages::-webkit-scrollbar { width: 5px; }
+      #cbw-messages::-webkit-scrollbar { width: 4px; }
       #cbw-messages::-webkit-scrollbar-track { background: transparent; }
       #cbw-messages::-webkit-scrollbar-thumb {
-        background: rgba(var(--cbw-primary-rgb), 0.3);
-        border-radius: 10px;
+        background: var(--cbw-border);
+        border-radius: 4px;
       }
 
       .cbw-msg {
         display: flex;
-        gap: 8px;
+        gap: 6px;
         max-width: 88%;
-        animation: cbw-msgIn 0.35s cubic-bezier(0.34, 1.56, 0.64, 1);
+        animation: cbw-msgIn 0.18s ease;
+        margin: 0 6px;
       }
       .cbw-msg-bot { align-self: flex-start; }
       .cbw-msg-user { align-self: flex-end; flex-direction: row-reverse; }
 
+      /* Small avatar dot for bot */
       .cbw-msg-avatar {
-        width: 28px;
-        height: 28px;
-        border-radius: 8px;
+        width: 26px;
+        height: 26px;
+        border-radius: 50%;
         display: flex;
         align-items: center;
         justify-content: center;
         flex-shrink: 0;
-        font-size: 13px;
+        font-size: 11px;
+        font-weight: 600;
         margin-top: 2px;
+        align-self: flex-end;
       }
       .cbw-msg-bot .cbw-msg-avatar {
-        background: linear-gradient(135deg, var(--cbw-primary), color-mix(in srgb, var(--cbw-primary) 60%, #ff6b9d));
+        background: var(--cbw-primary);
       }
-      .cbw-msg-bot .cbw-msg-avatar svg { width: 14px; height: 14px; fill: #fff; }
+      .cbw-msg-bot .cbw-msg-avatar svg { width: 13px; height: 13px; fill: #fff; }
       .cbw-msg-user .cbw-msg-avatar {
-        background: var(--cbw-bg3);
+        background: var(--cbw-border);
         color: var(--cbw-text-muted);
-        font-weight: 600;
+        font-size: 10px;
       }
 
+      /* Bubble shapes — natural chat style */
       .cbw-msg-content {
-        padding: 10px 14px;
-        border-radius: 14px;
+        padding: 12px 16px;
+        border-radius: 18px;
         font-size: 13.5px;
         line-height: 1.55;
-        color: var(--cbw-text);
         word-break: break-word;
       }
       .cbw-msg-bot .cbw-msg-content {
         background: var(--cbw-msg-bot-bg);
-        border-bottom-left-radius: 4px;
-        border: 1px solid var(--cbw-border);
+        color: var(--cbw-msg-bot-text);
+        border-bottom-left-radius: 5px;
       }
       .cbw-msg-user .cbw-msg-content {
-        background: linear-gradient(135deg, var(--cbw-primary), color-mix(in srgb, var(--cbw-primary) 75%, #ff6b9d));
+        background: var(--cbw-primary);
         color: #fff;
-        border-bottom-right-radius: 4px;
+        border-bottom-right-radius: 5px;
       }
+
+      /* Group messages tighter */
+      .cbw-msg + .cbw-msg-bot { margin-top: 6px; }
+      .cbw-msg + .cbw-msg-user { margin-top: 6px; }
 
       .cbw-msg-time {
         font-size: 10px;
         color: var(--cbw-text-muted);
-        margin-top: 4px;
+        margin-top: 3px;
         padding: 0 4px;
       }
       .cbw-msg-user .cbw-msg-time { text-align: right; }
 
       @keyframes cbw-msgIn {
-        from { opacity: 0; transform: translateY(10px) scale(0.97); }
-        to { opacity: 1; transform: translateY(0) scale(1); }
+        from { opacity: 0; transform: translateY(6px); }
+        to   { opacity: 1; transform: translateY(0); }
       }
 
-      /* ── Markdown in messages ── */
+      /* ── Markdown styles ── */
       .cbw-msg-content strong { font-weight: 600; }
       .cbw-msg-content em { font-style: italic; }
       .cbw-msg-content code {
         background: var(--cbw-code-bg);
-        padding: 2px 6px;
+        padding: 1px 5px;
         border-radius: 4px;
-        font-family: 'SF Mono', 'Fira Code', 'Cascadia Code', monospace;
-        font-size: 12.5px;
+        font-family: ui-monospace, 'SF Mono', monospace;
+        font-size: 12px;
       }
+      .cbw-msg-user .cbw-msg-content code { background: rgba(255,255,255,0.2); }
       .cbw-msg-content pre {
         background: var(--cbw-code-bg);
-        padding: 10px 12px;
+        padding: 8px 10px;
         border-radius: 8px;
         overflow-x: auto;
-        margin: 8px 0;
-        font-size: 12.5px;
-      }
-      .cbw-msg-content pre code {
-        background: transparent;
-        padding: 0;
-        border-radius: 0;
-      }
-      .cbw-msg-content ul, .cbw-msg-content ol {
-        padding-left: 18px;
         margin: 6px 0;
+        font-size: 12px;
       }
-      .cbw-msg-content li { margin: 3px 0; }
-      .cbw-msg-content p { margin: 4px 0; }
+      .cbw-msg-content pre code { background: transparent; padding: 0; }
+      .cbw-msg-content ul, .cbw-msg-content ol { padding-left: 16px; margin: 5px 0; }
+      .cbw-msg-content li { margin: 2px 0; }
+      .cbw-msg-content p { margin: 3px 0; }
       .cbw-msg-content p:first-child { margin-top: 0; }
       .cbw-msg-content p:last-child { margin-bottom: 0; }
-      .cbw-msg-content a {
-        color: color-mix(in srgb, var(--cbw-primary) 80%, #fff);
-        text-decoration: underline;
+      .cbw-msg-content a { color: var(--cbw-primary); text-decoration: underline; }
+      .cbw-msg-user .cbw-msg-content a { color: #fff; opacity: 0.9; }
+
+      /* Headings in messages */
+      .cbw-msg-content .cbw-h2 {
+        font-size: 13px;
+        font-weight: 700;
+        color: var(--cbw-primary);
+        margin: 8px 0 5px;
+        padding-bottom: 4px;
+        border-bottom: 1px solid var(--cbw-border);
       }
-      .cbw-msg-user .cbw-msg-content code {
-        background: rgba(255,255,255,0.2);
+      .cbw-msg-content .cbw-h3 {
+        font-size: 12.5px;
+        font-weight: 600;
+        color: var(--cbw-text);
+        margin: 6px 0 3px;
+        padding-left: 7px;
+        border-left: 2px solid var(--cbw-primary);
       }
-      .cbw-msg-user .cbw-msg-content a { color: #fff; }
+      .cbw-msg-content .cbw-h2:first-child,
+      .cbw-msg-content .cbw-h3:first-child { margin-top: 0; }
+
+      /* Tables */
+      .cbw-msg-content .cbw-table {
+        width: 100%;
+        border-collapse: collapse;
+        font-size: 12px;
+        margin: 6px 0;
+        border-radius: 6px;
+        overflow: hidden;
+        border: 1px solid var(--cbw-border);
+      }
+      .cbw-msg-content .cbw-table th {
+        background: rgba(var(--cbw-primary-rgb), 0.1);
+        color: var(--cbw-primary);
+        font-weight: 600;
+        padding: 5px 8px;
+        text-align: left;
+      }
+      .cbw-msg-content .cbw-table td {
+        padding: 5px 8px;
+        border-top: 1px solid var(--cbw-border);
+        color: var(--cbw-text);
+      }
+      .cbw-msg-content .cbw-table tr:nth-child(even) td {
+        background: rgba(0,0,0,0.02);
+      }
+      .cbw-msg-user .cbw-msg-content .cbw-table th { background: rgba(255,255,255,0.2); color: #fff; }
+      .cbw-msg-user .cbw-msg-content .cbw-table td { color: #fff; border-top-color: rgba(255,255,255,0.15); }
 
       /* ── Typing indicator ── */
       #cbw-typing {
         display: none;
         align-self: flex-start;
-        padding: 0 16px;
+        padding: 0;
+        margin-top: 4px;
       }
       #cbw-typing.cbw-active { display: flex; }
       #cbw-typing .cbw-msg-content {
         display: flex;
         align-items: center;
-        gap: 4px;
-        padding: 12px 18px;
+        gap: 3px;
+        padding: 10px 14px;
       }
       .cbw-dot {
-        width: 7px;
-        height: 7px;
+        width: 6px;
+        height: 6px;
         background: var(--cbw-text-muted);
         border-radius: 50%;
-        animation: cbw-bounce 1.4s ease-in-out infinite;
+        animation: cbw-bounce 1.3s ease-in-out infinite;
       }
-      .cbw-dot:nth-child(2) { animation-delay: 0.15s; }
-      .cbw-dot:nth-child(3) { animation-delay: 0.3s; }
+      .cbw-dot:nth-child(2) { animation-delay: 0.13s; }
+      .cbw-dot:nth-child(3) { animation-delay: 0.26s; }
       @keyframes cbw-bounce {
-        0%, 60%, 100% { transform: translateY(0); opacity: 0.4; }
-        30% { transform: translateY(-6px); opacity: 1; }
+        0%, 60%, 100% { transform: translateY(0); opacity: 0.35; }
+        30% { transform: translateY(-5px); opacity: 1; }
       }
 
-      /* ── Suggestions ── */
+      /* ── Quick Suggestions ── */
       #cbw-suggestions {
         display: flex;
         flex-wrap: wrap;
-        gap: 6px;
-        padding: 0 16px 12px;
+        gap: 5px;
+        padding: 6px 12px 10px;
         background: var(--cbw-bg);
+        border-top: 1px solid var(--cbw-border);
       }
       .cbw-suggestion {
-        padding: 6px 14px;
-        border-radius: 20px;
+        padding: 5px 12px;
+        border-radius: 14px;
         border: 1px solid var(--cbw-border);
-        background: var(--cbw-input-bg);
-        color: var(--cbw-text);
-        font-size: 12.5px;
+        background: var(--cbw-panel-bg);
+        color: var(--cbw-primary);
+        font-size: 12px;
         font-family: var(--cbw-font);
+        font-weight: 500;
         cursor: pointer;
-        transition: all 0.2s;
+        transition: background 0.15s, border-color 0.15s;
         white-space: nowrap;
       }
       .cbw-suggestion:hover {
+        background: rgba(var(--cbw-primary-rgb), 0.08);
         border-color: var(--cbw-primary);
-        background: rgba(var(--cbw-primary-rgb), 0.1);
-        color: var(--cbw-primary);
       }
 
       /* ── Input Area ── */
       #cbw-input-area {
-        padding: 12px 16px;
+        padding: 8px 10px;
         display: flex;
-        align-items: center;
-        gap: 8px;
+        align-items: flex-end;
+        gap: 6px;
         border-top: 1px solid var(--cbw-border);
-        background: var(--cbw-glass-bg);
+        background: var(--cbw-panel-bg);
         flex-shrink: 0;
       }
       #cbw-input {
         flex: 1;
-        padding: 10px 16px;
+        padding: 9px 14px;
         border: 1px solid var(--cbw-border);
-        border-radius: 12px;
+        border-radius: 22px;
         background: var(--cbw-input-bg);
         color: var(--cbw-text);
         font-size: 13.5px;
         font-family: var(--cbw-font);
         outline: none;
-        transition: border-color 0.2s;
+        transition: border-color 0.15s;
         resize: none;
         max-height: 80px;
-        line-height: 1.4;
+        line-height: 1.45;
       }
       #cbw-input:focus { border-color: var(--cbw-primary); }
       #cbw-input::placeholder { color: var(--cbw-text-muted); }
       #cbw-send {
-        width: 40px;
-        height: 40px;
+        width: 38px;
+        height: 38px;
         border: none;
-        border-radius: 12px;
-        background: linear-gradient(135deg, var(--cbw-primary), color-mix(in srgb, var(--cbw-primary) 70%, #ff6b9d));
+        border-radius: 50%;
+        background: var(--cbw-primary);
         cursor: pointer;
         display: flex;
         align-items: center;
         justify-content: center;
-        transition: transform 0.2s, box-shadow 0.2s;
+        transition: background 0.15s, transform 0.1s;
         flex-shrink: 0;
       }
-      #cbw-send:hover {
-        transform: scale(1.05);
-        box-shadow: 0 4px 16px rgba(var(--cbw-primary-rgb), 0.4);
-      }
-      #cbw-send:active { transform: scale(0.95); }
-      #cbw-send svg { width: 18px; height: 18px; fill: #fff; }
-      #cbw-send:disabled { opacity: 0.5; cursor: not-allowed; transform: none; }
+      #cbw-send:hover { filter: brightness(1.08); }
+      #cbw-send:active { transform: scale(0.93); }
+      #cbw-send svg { width: 16px; height: 16px; fill: #fff; }
+      #cbw-send:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
 
       /* ── Mobile ── */
       @media (max-width: 480px) {
         #cbw-panel {
           width: 100vw;
-          height: calc(100vh - 20px);
-          max-height: calc(100vh - 20px);
+          height: calc(100vh - 16px);
+          max-height: calc(100vh - 16px);
           bottom: 0;
           right: 0;
-          border-radius: 20px 20px 0 0;
+          border-radius: 16px 16px 0 0;
+          border-bottom: none;
         }
         #cbw-bubble {
           bottom: 16px;
           right: 16px;
-          width: 54px;
-          height: 54px;
         }
       }
     `;
@@ -553,7 +639,7 @@
     }
 
     // Get text content from various elements
-    const textSelectors = ['h1','h2','h3','h4','h5','h6','p','li','td','th','blockquote','figcaption'];
+    const textSelectors = ['h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'p', 'li', 'td', 'th', 'blockquote', 'figcaption'];
     textSelectors.forEach(sel => {
       document.querySelectorAll(sel).forEach(el => {
         // Skip elements inside the chatbot widget
@@ -567,7 +653,7 @@
         seen.add(key);
 
         const tag = sel.toUpperCase();
-        if (['H1','H2','H3','H4','H5','H6'].includes(tag)) {
+        if (['H1', 'H2', 'H3', 'H4', 'H5', 'H6'].includes(tag)) {
           chunks.push(`[${tag}] ${text}`);
         } else {
           chunks.push(text);
@@ -590,11 +676,10 @@
     let prompt = `You are "${config.botName}" (प्रवेश साथी दीक्षा), the official admission chatbot assistant for the **Faculty of Engineering & Technology (FET)**, Gurukula Kangri (Deemed to be University), Haridwar — a historic institution established in 1902 by Swami Shraddhanand ji Maharaj. FET offers B.Tech, Diploma, M.Tech and Ph.D. programmes.
 
 RULES:
-- You are a bilingual assistant. Respond in Hindi by default. If the user writes in English, respond in both Hindi and English.
+- LANGUAGE RULE (STRICTLY FOLLOW): ${selectedLanguage === 'hindi' ? 'Always respond ONLY in Hindi (हिंदी). Do NOT use English except for technical terms, proper nouns, and abbreviations like B.Tech, CSE etc.' : selectedLanguage === 'english' ? 'Always respond ONLY in English. Do NOT use Hindi script at all.' : 'Always respond in BOTH languages — write the Hindi version first, then provide an English translation below it, separated by a line break.'}
 - Be concise, helpful, and professional. Use short paragraphs.
 - Answer ONLY based on the provided knowledge base and page content. If the answer isn't available, politely say so and direct the user to the official website www.gkv.ac.in or email admissions.fet@gkv.ac.in.
 - Never make up facts, fees, dates, or eligibility criteria not found in the knowledge base.
-- Format responses with markdown when helpful (bold for important info, lists for structured data).
 - Be warm, respectful, and use a formal Hindi tone (आप).
 - If greeted (नमस्ते, hello, hi), respond warmly and offer to help with FET engineering admission queries.
 - Always mention that dates are tentative and users should verify at www.gkv.ac.in for latest updates.
@@ -602,6 +687,28 @@ RULES:
 - You represent the Faculty of Engineering & Technology (FET), Gurukula Kangri (Deemed to be University), Haridwar. Admission session is 2025-26.
 - Focus on engineering programmes: B.Tech (CSE/ECE/EE/ME), Diploma (EE/ME), M.Tech (CSE), B.Tech Working Professional, and Lateral Entry.
 - For non-engineering queries, politely redirect to the main university website www.gkv.ac.in.
+
+RESPONSE FORMAT (MANDATORY — always follow this structure):
+- **Always use markdown formatting** in every response, even for short answers.
+- Start every response with a relevant emoji and a **bold heading** that summarizes the topic.
+- Use **bullet lists** for multiple pieces of information — never write long plain paragraphs.
+- Use **bold** for important terms, numbers, fees, dates, and key facts.
+- For "not available" answers, ALWAYS use this exact structured format:
+
+## ❓ जानकारी उपलब्ध नहीं | Not Available
+
+📌 **[विषय] की जानकारी** हमारे वर्तमान ज्ञान-आधार में उपलब्ध नहीं है।
+
+आप इसके लिए यहाँ सहायता प्राप्त करें:
+- 🌐 **वेबसाइट:** www.gkv.ac.in
+- 📧 **ईमेल:** admissions.fet@gkv.ac.in
+- 📞 **Dean Office:** 7455025008
+
+क्या आप **B.Tech, Diploma, या M.Tech प्रवेश** के बारे में कुछ पूछना चाहते हैं? 😊
+
+- For fee/seat/eligibility answers, present data in a **markdown table** when there are multiple rows.
+- End responses with actionable links or a follow-up question to keep the conversation going.
+- Keep responses focused — do not repeat the same information twice.
 
 `;
 
@@ -680,13 +787,13 @@ RULES:
   /* ───────────── NO-AI FALLBACK SEARCH ───────────────────────────── */
   function searchContent(query) {
     const stopWords = new Set([
-      'a','an','the','is','are','was','were','be','been','being','have','has','had',
-      'do','does','did','will','would','could','should','may','might','can','shall',
-      'to','of','in','for','on','with','at','by','from','as','into','about','between',
-      'through','after','before','during','without','this','that','these','those',
-      'i','me','my','we','our','you','your','he','she','it','they','them','their',
-      'what','which','who','whom','where','when','why','how','not','no','nor',
-      'and','but','or','so','if','then','than','too','very','just','also',
+      'a', 'an', 'the', 'is', 'are', 'was', 'were', 'be', 'been', 'being', 'have', 'has', 'had',
+      'do', 'does', 'did', 'will', 'would', 'could', 'should', 'may', 'might', 'can', 'shall',
+      'to', 'of', 'in', 'for', 'on', 'with', 'at', 'by', 'from', 'as', 'into', 'about', 'between',
+      'through', 'after', 'before', 'during', 'without', 'this', 'that', 'these', 'those',
+      'i', 'me', 'my', 'we', 'our', 'you', 'your', 'he', 'she', 'it', 'they', 'them', 'their',
+      'what', 'which', 'who', 'whom', 'where', 'when', 'why', 'how', 'not', 'no', 'nor',
+      'and', 'but', 'or', 'so', 'if', 'then', 'than', 'too', 'very', 'just', 'also',
     ]);
 
     // Tokenize query
@@ -759,6 +866,10 @@ RULES:
     // Inline code
     html = html.replace(/`([^`]+)`/g, '<code>$1</code>');
 
+    // Headings (## and ###) — process before bold so ** inside headings works
+    html = html.replace(/^### (.+)$/gm, '<h3 class="cbw-h3">$1</h3>');
+    html = html.replace(/^## (.+)$/gm, '<h2 class="cbw-h2">$1</h2>');
+
     // Bold
     html = html.replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>');
 
@@ -767,6 +878,26 @@ RULES:
 
     // Links
     html = html.replace(/\[([^\]]+)\]\(([^)]+)\)/g, '<a href="$2" target="_blank" rel="noopener">$1</a>');
+
+    // Markdown tables
+    html = html.replace(/(?:^|\n)((?:\|.+\|\n?)+)/g, (match, tableBlock) => {
+      const rows = tableBlock.trim().split('\n').filter(r => r.trim());
+      if (rows.length < 2) return match;
+      let tableHtml = '<table class="cbw-table"><thead><tr>';
+      const headers = rows[0].split('|').filter(c => c.trim());
+      headers.forEach(h => { tableHtml += `<th>${h.trim()}</th>`; });
+      tableHtml += '</tr></thead><tbody>';
+      rows.slice(2).forEach(row => {
+        if (/^\|[-|\s]+\|?$/.test(row)) return; // skip separator row
+        tableHtml += '<tr>';
+        row.split('|').filter(c => c !== undefined && row.includes('|') ? true : false)
+          .filter((_, i, a) => i > 0 && i < a.length - (row.trim().endsWith('|') ? 0 : 0))
+          .forEach(cell => { tableHtml += `<td>${cell.trim()}</td>`; });
+        tableHtml += '</tr>';
+      });
+      tableHtml += '</tbody></table>';
+      return tableHtml;
+    });
 
     // Unordered lists
     html = html.replace(/(?:^|\n)((?:[-*] .+\n?)+)/g, (match, list) => {
@@ -791,11 +922,14 @@ RULES:
     // Single newlines → <br>
     html = html.replace(/\n/g, '<br>');
 
-    // Clean up empty paragraphs
+    // Clean up empty paragraphs and headings wrapped in <p>
     html = html.replace(/<p>\s*<\/p>/g, '');
+    html = html.replace(/<p>(<h[23][^>]*>)/g, '$1');
+    html = html.replace(/(<\/h[23]>)<\/p>/g, '$1');
 
     return html;
   }
+
 
   /* ────────────── NOTIFICATION SOUND ─────────────────────────────── */
   function playNotificationSound() {
@@ -803,7 +937,7 @@ RULES:
 
     try {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
-      
+
       const osc = audioCtx.createOscillator();
       const gain = audioCtx.createGain();
       osc.connect(gain);
@@ -839,8 +973,8 @@ RULES:
     // Root container
     const root = document.createElement('div');
     root.id = 'cbw-root';
-    if (isDark) root.classList.remove('cbw-light');
-    else root.classList.add('cbw-light');
+    // Default is light; add cbw-dark only if dark mode is preferred
+    if (isDark) root.classList.add('cbw-dark');
 
     // ── Floating Bubble ──
     const bubble = document.createElement('button');
@@ -897,8 +1031,21 @@ RULES:
       <button id="cbw-send" aria-label="Send message">${ICONS.send}</button>
     `;
 
+    // Language selector bar
+    const langBarEl = document.createElement('div');
+    langBarEl.id = 'cbw-lang-bar';
+    langBarEl.innerHTML = `
+      <span id="cbw-lang-bar-label">भाषा:</span>
+      <div id="cbw-lang-segment">
+        <button class="cbw-lang-pill cbw-lang-active" data-lang="hindi" aria-label="Hindi">🇮🇳 हिंदी</button>
+        <button class="cbw-lang-pill" data-lang="english" aria-label="English">🇬🇧 English</button>
+        <button class="cbw-lang-pill" data-lang="both" aria-label="Both">🔄 दोनों</button>
+      </div>
+    `;
+
     // Assemble panel
     panel.appendChild(header);
+    panel.appendChild(langBarEl);
     panel.appendChild(messagesEl);
     panel.appendChild(suggestionsEl);
     messagesEl.appendChild(typingEl);
@@ -911,7 +1058,7 @@ RULES:
 
     // Store references
     elements = {
-      root, bubble, panel, header, messagesEl, suggestionsEl, typingEl, inputArea,
+      root, bubble, panel, header, messagesEl, suggestionsEl, typingEl, inputArea, langBarEl,
       input: panel.querySelector('#cbw-input'),
       sendBtn: panel.querySelector('#cbw-send'),
       themeToggle: panel.querySelector('#cbw-theme-toggle'),
@@ -933,11 +1080,34 @@ RULES:
       elements.input.style.height = Math.min(elements.input.scrollHeight, 80) + 'px';
     });
 
-    // Theme toggle
+    // Theme toggle — default is light; cbw-dark adds dark mode
     elements.themeToggle.addEventListener('click', () => {
       isDark = !isDark;
-      elements.root.classList.toggle('cbw-light', !isDark);
-      elements.themeToggle.innerHTML = isDark ? ICONS.moon : ICONS.sun;
+      elements.root.classList.toggle('cbw-dark', isDark);
+      elements.themeToggle.innerHTML = isDark ? ICONS.sun : ICONS.moon;
+    });
+
+    // Language pill clicks
+    langBarEl.querySelectorAll('.cbw-lang-pill').forEach(pill => {
+      pill.addEventListener('click', () => {
+        const lang = pill.getAttribute('data-lang');
+        if (lang === selectedLanguage) return;
+        selectedLanguage = lang;
+
+        // Update active pill style
+        langBarEl.querySelectorAll('.cbw-lang-pill').forEach(p => p.classList.remove('cbw-lang-active'));
+        pill.classList.add('cbw-lang-active');
+
+        // Rebuild system prompt with new language rule
+        buildSystemPrompt();
+
+        // Also reset conversation history so Gemini picks up new language immediately
+        conversationHistory = [];
+
+        // Notify user in chat
+        const langNames = { hindi: '🇮🇳 हिंदी', english: '🇬🇧 English', both: '🔄 हिंदी + English दोनों' };
+        addMessage(`भाषा बदली गई: **${langNames[lang]}**\nLanguage changed to: **${langNames[lang]}**`, 'bot');
+      });
     });
 
     // Close on escape
@@ -1081,9 +1251,8 @@ RULES:
 
   /* ──────────── THEME DETECTION ──────────────────────────────────── */
   function detectTheme() {
-    if (window.matchMedia && window.matchMedia('(prefers-color-scheme: light)').matches) {
-      isDark = false;
-    }
+    // Default is light; switch to dark only if OS prefers dark
+    isDark = window.matchMedia && window.matchMedia('(prefers-color-scheme: dark)').matches;
   }
 
   /* ──────────── PUBLIC API ────────────────────────────────────────── */
